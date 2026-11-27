@@ -20,7 +20,8 @@ colcon test --packages-select light_control --event-handlers console_direct+
 colcon test-result --verbose
 ```
 
-Runtime dependencies are `rclpy`, `std_msgs`, `launch`, `launch_ros` and `micro_ros_agent`.
+Runtime dependencies are `rclpy`, `std_msgs`, `launch`, `launch_ros` and the MXCK
+workspace package `vehicle_control` (which supplies micro-ROS startup).
 Tests require `python3-pytest` and use real ROS 2 publishers, subscribers and timers.
 
 ## Use from a node
@@ -74,10 +75,17 @@ ros2 launch light_control lights_example_launch.py
 run_lights
 ```
 
-The launch starts micro-ROS on `/dev/stm32_nucleo` at 921600 baud, waits ten
-seconds, then starts the lighting program. The agent stays running afterward,
+The launch includes the shared `vehicle_control/micro_launch.py`: start micro-ROS
+on `/dev/stm32_nucleo` at 921600 baud, allow one second for the serial port to open,
+then call the non-ROS `reset_micro` shell script through J-Link. After a successful
+reset it waits ten seconds, then starts the lighting program. A reset failure
+shuts down the launch before any demo commands. Use `reset_micro:=false` to skip
+reset when starting a new connection. This requires the workspace Docker mounts
+for `/opt/SEGGER`, USB and `scripts/reset_micro`. The agent stays running afterward,
 providing ultrasonic and MCU IMU data as well. Stop the launch with Ctrl+C.
-Use this combined launch when another agent is not already using that serial port.
+An existing MCU node `/MXcarkit` in the same ROS domain is reused without
+starting another agent or resetting the MCU. Stop a stalled agent that is holding
+the serial port but no longer exposes the MCU node before starting a new launch.
 The mxck0030 hardware validation used `ROS_DOMAIN_ID=0`; use that domain when
 running this demo on its current firmware (`export ROS_DOMAIN_ID=0`).
 
@@ -102,8 +110,8 @@ if initial discovery times out, and the executable exits with status 1.
 A subscriber can be a test observer; discovery
 does not establish that the subscriber is the MCU or that the lamps work.
 
-If `run_micro` or another micro-ROS agent is already running, start only the
-lighting program in the same ROS domain:
+With an existing healthy MCU connection, `run_lights` reuses it and waits ten
+seconds. To run just the lighting program directly in the same ROS domain:
 
 ```bash
 ros2 run light_control switch_lights_on
@@ -114,9 +122,17 @@ sequence; the combined launch keeps the agent running until Ctrl+C.
 
 The slow combined launch was validated natively on mxck0030 on 2026-11-27:
 all 16 software tests passed, the measured agent-to-demo startup delay was
-10.013 seconds, vehicle-light stages held for six seconds, colors held for five
-seconds, and recorded commands ended with both light payloads zero. USS and MCU
+10.013 seconds (before automatic reset was added), vehicle-light stages held for
+six seconds, colors held for five seconds, and recorded commands ended with both light payloads zero. USS and MCU
 IMU data continued while the sequence ran. No motor driver or RC control was started.
+
+Automatic reset startup was also validated in unprivileged Docker on mxck0030
+on 2026-11-27: J-Link reset succeeded, the demo process started 10.037 seconds
+after reset completion, all recorded sequence checks passed, and USS/IMU data
+returned. USS payloads were all `-2` before and after reset: message flow passed,
+distance validity did not. Four startup regression tests and the sixteen controller tests passed.
+This checked startup and recorded outputs; the earlier operator-confirmed lamp
+tests remain the physical validation.
 
 An off command at normal completion is part of the sequence. Process termination,
 communication loss or MCU failure can prevent cleanup; the library does not

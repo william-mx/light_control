@@ -220,9 +220,12 @@ with `mxcarkit_sensorhub_ROS2_lights.hex` (SHA256
   between steps. Both regular headlights, both high beams, left-only indicators,
   right-only indicators, hazards and normal rear brake lights were confirmed
   working and switching off. Brake lights used `add_brake_light=False`.
-- RGB status LED and additional brake lamp physical behavior were excluded from
-  the operator-confirmed checks. The default demonstration above includes them;
-  use individual library methods when testing only the confirmed functions.
+- A later separate ten-second `push_brake(add_brake_light=True, duration_s=10)`
+  check was operator-confirmed: the third brake light came on together with the
+  normal brake lights and then switched off.
+- RGB status LED patterns remain physically unvalidated. The default
+  demonstration above includes them; use individual library methods when testing
+  only the confirmed functions.
 - The ultrasonic stream remained continuous, but BR and BL returned `-1`
   throughout this separate recording, including before the light commands. This
   run does not establish their ranging reliability or a lighting-related cause.

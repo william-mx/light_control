@@ -223,14 +223,17 @@ with `mxcarkit_sensorhub_ROS2_lights.hex` (SHA256
 - A later separate ten-second `push_brake(add_brake_light=True, duration_s=10)`
   check was operator-confirmed: the third brake light came on together with the
   normal brake lights and then switched off.
-- RGB status LED patterns remain physically unvalidated. The default
-  demonstration above includes them; use individual library methods when testing
-  only the confirmed functions.
+- Separate ten-second red, green and blue status LED checks were each
+  operator-confirmed. The user then stopped further color cycling and accepted
+  the hardware test as passed. The remaining mixed-color presets were not each
+  individually confirmed. Final requested state: status LED red; vehicle light
+  payload all zeros.
 - The ultrasonic stream remained continuous, but BR and BL returned `-1`
   throughout this separate recording, including before the light commands. This
   run does not establish their ranging reliability or a lighting-related cause.
 - Light testing started no vehicle-control stack and published no motor or
-  steering commands. All light payloads were set to zero at completion.
+  steering commands. Light payloads were zeroed between checks; at final user
+  request the status LED was left red using `set_status('r')`.
 
 The upstream package declares its license as `TODO`; this port retains that
 declaration pending the owner's choice.

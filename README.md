@@ -20,7 +20,7 @@ colcon test --packages-select light_control --event-handlers console_direct+
 colcon test-result --verbose
 ```
 
-Runtime dependencies are `rclpy`, `std_msgs`, `launch` and `launch_ros`.
+Runtime dependencies are `rclpy`, `std_msgs`, `launch`, `launch_ros` and `micro_ros_agent`.
 Tests require `python3-pytest` and use real ROS 2 publishers, subscribers and timers.
 
 ## Use from a node
@@ -66,27 +66,57 @@ Call flow: application → `LightingControl(node)` → command method →
 
 ## Demonstration
 
-With the existing MCU agent running in the same ROS domain:
+Start the micro-ROS agent and the demonstration together:
 
 ```bash
-ros2 run light_control switch_lights_on
-# Equivalent launch entry:
 ros2 launch light_control lights_example_launch.py
+# MXCK workspace container alias:
+run_lights
 ```
 
+The launch starts micro-ROS on `/dev/stm32_nucleo` at 921600 baud, waits ten
+seconds, then starts the lighting program. The agent stays running afterward,
+providing ultrasonic and MCU IMU data as well. Stop the launch with Ctrl+C.
+Use this combined launch when another agent is not already using that serial port.
+The mxck0030 hardware validation used `ROS_DOMAIN_ID=0`; use that domain when
+running this demo on its current firmware (`export ROS_DOMAIN_ID=0`).
+
 The example waits up to 10 seconds for subscribers on both output topics, then
-runs a roughly 19-second sequence: off, high beam, hazards, off, timed brake
-lights, red/green/blue status LED, off. It exits afterward. No commands are sent
+runs a roughly one-minute sequence:
+
+| Step | Duration |
+| --- | --- |
+| All lights off | 2 seconds |
+| Front headlights | 6 seconds |
+| High beam | 6 seconds |
+| Left indicators | Four slow flashes, 750 ms on / 750 ms off |
+| Right indicators | Four slow flashes, 750 ms on / 750 ms off |
+| All three rear brake lights | 6 seconds |
+| Rear RGB LED: red, then green, then blue | 5 seconds per color |
+| All lights off | 2 seconds |
+
+There are two-second off intervals after high beam, each indicator side and the
+brake-light stage. Each stage is named in the console. The demo exits afterward.
+No commands are sent
 if initial discovery times out, and the executable exits with status 1.
 A subscriber can be a test observer; discovery
 does not establish that the subscriber is the MCU or that the lamps work.
 
-The example does not start another micro-ROS agent or flash firmware. In
-`mxck2_ws`, reuse the existing agent launch:
+If `run_micro` or another micro-ROS agent is already running, start only the
+lighting program in the same ROS domain:
 
 ```bash
-ros2 launch mxck_run mxck_run_launch.py run_micro:=true
+ros2 run light_control switch_lights_on
 ```
+
+Neither command flashes firmware. The lighting program exits after its finite
+sequence; the combined launch keeps the agent running until Ctrl+C.
+
+The slow combined launch was validated natively on mxck0030 on 2026-11-27:
+all 16 software tests passed, the measured agent-to-demo startup delay was
+10.013 seconds, vehicle-light stages held for six seconds, colors held for five
+seconds, and recorded commands ended with both light payloads zero. USS and MCU
+IMU data continued while the sequence ran. No motor driver or RC control was started.
 
 An off command at normal completion is part of the sequence. Process termination,
 communication loss or MCU failure can prevent cleanup; the library does not

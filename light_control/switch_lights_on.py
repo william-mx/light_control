@@ -12,15 +12,20 @@ def main(args=None):
     node = Node('lights_example')
     lights = LightingControl(node)
     steps = iter([
-        (1.0, lights.lights_off),
-        (2.0, lights.highbeam_on),
-        (4.0, lambda: lights.warning_lights_on(ms_on=500, ms_off=500, cycles=4)),
-        (1.0, lights.lights_off),
-        (3.5, lambda: lights.push_brake(duration_s=3.0)),
-        (2.0, lambda: lights.set_status('r', ms_on=500, ms_off=500, cycles=2)),
-        (2.0, lambda: lights.set_status('g', ms_on=500, ms_off=500, cycles=2)),
-        (2.0, lambda: lights.set_status('b', ms_on=500, ms_off=500, cycles=2)),
-        (1.0, lights.lights_off),
+        (2.0, 'All lights off', lights.lights_off),
+        (6.0, 'Front headlights', lights.headlights_on),
+        (6.0, 'High beam', lights.highbeam_on),
+        (2.0, 'All lights off', lights.lights_off),
+        (6.0, 'Left indicators', lambda: lights.indic_left_on(ms_on=750, ms_off=750, cycles=4)),
+        (2.0, 'All lights off', lights.lights_off),
+        (6.0, 'Right indicators', lambda: lights.indic_right_on(ms_on=750, ms_off=750, cycles=4)),
+        (2.0, 'All lights off', lights.lights_off),
+        (6.0, 'All three brake lights', lambda: lights.push_brake(add_brake_light=True)),
+        (2.0, 'All lights off', lights.lights_off),
+        (5.0, 'Rear LED red', lambda: lights.set_status('r', ms_on=5000, ms_off=0, cycles=1)),
+        (5.0, 'Rear LED green', lambda: lights.set_status('g', ms_on=5000, ms_off=0, cycles=1)),
+        (5.0, 'Rear LED blue', lambda: lights.set_status('b', ms_on=5000, ms_off=0, cycles=1)),
+        (2.0, 'All lights off', lights.lights_off),
     ])
     deadline = monotonic() + 10.0
     next_step = 0.0
@@ -48,7 +53,8 @@ def main(args=None):
             node.get_logger().info('Light demonstration finished.')
             finished = True
             return
-        delay, action = step
+        delay, label, action = step
+        node.get_logger().info(label)
         action()
         next_step = now + delay
 
